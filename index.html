@@ -16,7 +16,7 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Mythweave home"><span class="brand-mark">✦</span><span>MYTH<span class="brand-light">WEAVE</span></span></a>
       <div class="match-label"><span class="live-dot"></span> THE WILDERNESS DUEL <span class="match-divider">·</span> <span id="round-label">ROUND 1</span></div>
-      <button class="icon-button" id="rules-button" aria-label="How to play" title="How to play">?</button>
+      <div class="top-actions"><button class="shards-button" id="shop-button" title="Open the card shop"><span>◆</span><b id="shard-count">120</b></button><button class="icon-button" id="rules-button" aria-label="How to play" title="How to play">?</button></div>
     </header>
 
     <section class="arena" aria-label="Battle arena">
@@ -64,6 +64,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal-backdrop hidden" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
     <div class="modal-card"><button class="modal-close" id="close-rules" aria-label="Close">×</button><div class="modal-kicker">A FIELD GUIDE</div><h2 id="rules-title">How to play</h2><p>Bring the Archivist down to <b>0 health</b> before they defeat you. Your goal: build a clever little crew and lead them into battle.</p><div class="rule-list"><div><span>01</span><p><b>Spend mana</b><br>Play cards from your hand. Your mana grows by one each round, up to 5.</p></div><div><span>02</span><p><b>Summon & strike</b><br>Creatures arrive tired. On your next turn, click a ready creature, then choose an enemy.</p></div><div><span>03</span><p><b>Know your magic</b><br>Spells resolve right away. Click a spell, then choose its glowing target.</p></div></div><div class="keyword-notes"><b>RUSH</b> can attack a creature as soon as it arrives <b>· WARD</b> blocks one hit <b>· DRAIN</b> heals your hero when it deals damage.</div><button class="primary-button" id="got-it">GOT IT, LET'S PLAY</button></div>
+  </div>
+  <div class="modal-backdrop hidden" id="shop-modal" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="modal-card shop-card"><button class="modal-close" id="close-shop" aria-label="Close">×</button><div class="modal-kicker">THE WILD MARKET</div><h2 id="shop-title">Card Shop</h2><p>Find new companions and spells. Purchases are saved to this browser.</p><div class="shop-grid" id="shop-grid"></div></div>
   </div>
   <div class="modal-backdrop hidden" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="modal-card result-card"><div class="result-icon" id="result-icon">✦</div><div class="modal-kicker">THE DUEL IS OVER</div><h2 id="result-title">Victory!</h2><p id="result-copy"></p><button class="primary-button" id="play-again">PLAY AGAIN</button></div>
