@@ -18,10 +18,26 @@ const CARDS = {
   frost:{name:'Stillwinter',type:'spell',cost:2,pixel:'frost',ability:'Deal 1 · freeze',text:'Deal 1 damage and stun an enemy creature for a turn.'},
   blossom:{name:'Moon Bloom',type:'spell',cost:2,pixel:'blossom',ability:'Restore 5 health',text:'Restore 5 health to you or a creature.'},
   thunder:{name:'Thunderclap',type:'spell',cost:4,pixel:'thunder',ability:'Deal 6 damage',text:'Deal 6 damage to any enemy.'},
-  briar:{name:'Briar Snare',type:'spell',cost:2,pixel:'briar',ability:'Deal 3 damage',text:'Deal 3 damage to any enemy creature.'}
+  briar:{name:'Briar Snare',type:'spell',cost:2,pixel:'briar',ability:'Deal 3 damage',text:'Deal 3 damage to any enemy creature.'},
+  cinderstoat:{name:'Cinder Stoat',type:'creature',cost:2,attack:2,hp:2,pixel:'cinderstoat',ability:'First Spark · rush',rush:true,text:'Rush. When summoned, deal 1 damage to a random enemy creature.'},
+  mirewing:{name:'Mirewing',type:'creature',cost:3,attack:2,hp:4,pixel:'mirewing',ability:'Poison · 1 on strike',poison:true,text:'Striking creatures become poisoned for 1 damage at each dawn.'},
+  roseknight:{name:'Rose Knight',type:'creature',cost:4,attack:4,hp:5,pixel:'roseknight',ability:'Thorns · counter',thorns:true,text:'When struck, deal 2 damage back to the attacker.'},
+  hollowstag:{name:'Hollow Stag',type:'creature',cost:5,attack:5,hp:7,pixel:'hollowstag',ability:'Overgrowth · +1/+1',overgrowth:true,text:'Gains +1 attack and +1 health at the start of every round.'},
+  glimmermoth:{name:'Glimmer Moth',type:'creature',cost:2,attack:1,hp:3,pixel:'glimmermoth',ability:'Echo · draw a card',echo:true,text:'Summoning it draws 1 card.'},
+  prismturtle:{name:'Prism Turtle',type:'creature',cost:4,attack:2,hp:7,pixel:'prismturtle',ability:'Aegis · ward 2',ward2:true,ward:true,text:'Ward blocks 2 hits.'},
+  shardstorm:{name:'Shardstorm',type:'spell',cost:3,pixel:'shardstorm',ability:'Deal 2 · echo',text:'Deal 2 damage to all enemies.'},
+  wildgrowth:{name:'Wild Growth',type:'spell',cost:2,pixel:'wildgrowth',ability:'Give allies +1/+1',text:'Give every friendly creature +1 attack and health.'},
+  lifebloom:{name:'Life Bloom',type:'spell',cost:3,pixel:'lifebloom',ability:'Heal 4 · draw 1',text:'Restore 4 health and draw 1 card.'},
+  eclipse:{name:'Eclipse',type:'spell',cost:5,pixel:'eclipse',ability:'Exile 5 damage',text:'Deal 5 damage to all enemies.'}
 };
 const DECK_LIST=['mossling','mossling','foxfire','foxfire','stoneguard','stoneguard','moonhare','moonhare','emberfox','emberfox','rootwarden','rootwarden','duskowl','duskowl','sunstag','bogtroll','bogtroll','firemoth','firemoth','crystalback','nightbat','nightbat','vinegolem','spark','spark','mend','mend','comet','comet','frost','blossom','thunder','briar','briar'];
 const state={player:{hp:24,maxHp:24,mana:1,maxMana:1,deck:[],hand:[],board:[]},enemy:{hp:24,maxHp:24,mana:0,maxMana:0,deck:[],hand:[],board:[]},turn:'player',round:1,selection:null,gameOver:false,firstPlayerTurn:true};
+const SHOP_IDS=['cinderstoat','mirewing','roseknight','hollowstag','glimmermoth','prismturtle','shardstorm','wildgrowth','lifebloom','eclipse'];
+const SHOP_PRICES={cinderstoat:25,mirewing:35,roseknight:45,hollowstag:55,glimmermoth:30,prismturtle:50,shardstorm:30,wildgrowth:35,lifebloom:40,eclipse:60};
+let save={shards:120,owned:{}};
+try{const saved=JSON.parse(localStorage.getItem('mythweave-save')||'null');if(saved&&Number.isFinite(saved.shards))save.shards=saved.shards;if(saved&&saved.owned&&typeof saved.owned==='object')save.owned=saved.owned}catch(e){}
+function persistSave(){try{localStorage.setItem('mythweave-save',JSON.stringify(save))}catch(e){}}
+function updateShardCount(){const el=$('#shard-count');if(el)el.textContent=save.shards}
 const $=s=>document.querySelector(s);
 const arena=$('.arena');
 const PIXEL_COLORS={k:'#17201f',g:'#70a66a',dg:'#3e744f',l:'#b9d67a',o:'#d79a48',r:'#b85c53',b:'#5a8292',db:'#2f5264',p:'#9b83b5',w:'#eee5bd',y:'#ecc35b',f:'#bc583f'};
@@ -45,25 +61,38 @@ const PIXEL_SPRITES={
  frost:['..bbw...','.wbbbw..','bwbwbwb.','.wbbw...','..bbw...','...bb...','..........'],
  blossom:['.pppppp.','pwppppwp','ppyllppp','ppllllpp','...p....','..........','..........'],
  thunder:['..w...w.','...y.y..','..yyyy..','.yyy....','...yy...','..yy....','..........'],
- briar:['gg.g.ggg','gggggggg','.rgggr..','..rgr...','.r...r..','r.....r.','..........']
+ briar:['gg.g.ggg','gggggggg','.rgggr..','..rgr...','.r...r..','r.....r.','..........'],
+ cinderstoat:['.o...o..','ofooofo.','fyyyyyf.','.foyyof.','..ffff..','..f..f..','..........'],
+ mirewing:['..gggg..','.dgppgd.','ggpwwpgg','dpgbbgpd','.gggggg.','..gggg..','..........'],
+ roseknight:['..rrr...','rrrwwwr.','rrwwwwrr','rwrrwrw.','rrrwwrrr','.rr..rr.','...dd...'],
+ hollowstag:['ww....ww','wwwwwwww','.wwddww.','wwddddww','.wwwwww.','dd.ww.dd','..d..d..'],
+ glimmermoth:['.w...w..','wywywyw.','ywwwwwyy','wypppyw.','.ywywy..','..y.y...','..........'],
+ prismturtle:['..bbbb..','.bbbbbb.','bwwbbwwb','bbwppbbw','bbbbbbbb','.bddddb.','..bbbb..'],
+ shardstorm:['..y...y.','.o.o.o..','oyyyyyyo','..yyyy..','.o..o...','...y....','..........'],
+ wildgrowth:['.l...l..','lgggggl.','gllllllg','.ggllgg.','..gggg..','d.d..d.d','..........'],
+ lifebloom:['.pppp...','pwllwp..','pllllp..','.pllp...','..pp....','..........','..........'],
+ eclipse:['ppp...pp','.pb.ybp.','pbbbbbbp','byyyyyyb','pbbbbbbp','.b...b..','..........']
 };
 function pixelArt(type,small=false){const rows=PIXEL_SPRITES[type]||PIXEL_SPRITES.mossling;const size=small?4:5;let html=`<span class="pixel-sprite" aria-label="${type} pixel art">`;for(const row of rows){html+='<i>';for(const c of row){if(c==='.')html+='<b style="--p:transparent"></b>';else html+=`<b style="--p:${PIXEL_COLORS[c]||PIXEL_COLORS.k}"></b>`}html+='</i>'}return html+'</span>'}
 let toastTimer;
-function makeDeck(){const d=DECK_LIST.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function makeDeck(){const d=DECK_LIST.slice();SHOP_IDS.forEach(id=>{if(save.owned[id])d.push(id,id=== 'lifebloom'||id==='wildgrowth'||id==='shardstorm'||id==='eclipse'?id:id)});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 function draw(side,count=1){for(let i=0;i<count;i++){if(!side.deck.length){side.hp=Math.max(0,side.hp-1);notify('Your deck is empty — fatigue deals 1 damage!');continue}if(side.hand.length>=7){side.deck.pop();continue}side.hand.push(side.deck.pop())}}
 function beginGame(){Object.assign(state,{turn:'player',round:1,selection:null,gameOver:false,firstPlayerTurn:true});for(const s of [state.player,state.enemy]){Object.assign(s,{hp:24,maxHp:24,mana:0,maxMana:0,deck:makeDeck(),hand:[],board:[]})}state.player.maxMana=state.player.mana=1;state.enemy.maxMana=state.enemy.mana=0;draw(state.player,4);draw(state.enemy,4);$('#result-modal').classList.add('hidden');$('#turn-message').textContent='YOUR TURN';$('#player-status').textContent='Weave your first legend';render()}
 function notify(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100)}
-function unitFrom(id,owner){const d=CARDS[id];return{id,pixel:d.pixel,name:d.name,attack:d.attack,hp:d.hp,maxHp:d.hp,ability:d.ability,ready:!!d.rush,ward:!!d.ward,drain:!!d.drain,frozen:0,owner}}
+function unitFrom(id,owner){const d=CARDS[id];return{id,pixel:d.pixel,name:d.name,attack:d.attack,hp:d.hp,maxHp:d.hp,ability:d.ability,ready:!!d.rush,ward:!!d.ward,wardHits:d.ward2?2:!!d.ward?1:0,drain:!!d.drain,poison:!!d.poison,thorns:!!d.thorns,overgrowth:!!d.overgrowth,echo:!!d.echo,frozen:0,owner}}
 function costOf(id){return CARDS[id].cost}
 function canPlay(id,owner){return owner.mana>=costOf(id)&&(CARDS[id].type==='spell'||owner.board.length<3)}
 function spend(owner,id){owner.mana-=costOf(id)}
-function playCard(id,owner,opponent,idx,spellTarget){const d=CARDS[id];if(!canPlay(id,owner))return false;spend(owner,id);owner.hand.splice(idx,1);if(d.type==='creature'){const u=unitFrom(id,owner);owner.board.push(u);if(d.rally&&owner.board.length>1){const ally=owner.board[Math.floor(Math.random()*(owner.board.length-1))];ally.attack++;notify(`${ally.name} rallied — +1 attack!`)}else notify(`${d.name} joins the battle.`);return true}
+function playCard(id,owner,opponent,idx,spellTarget){const d=CARDS[id];if(!canPlay(id,owner))return false;spend(owner,id);owner.hand.splice(idx,1);if(d.type==='creature'){const u=unitFrom(id,owner);owner.board.push(u);if(d.rally&&owner.board.length>1){const ally=owner.board[Math.floor(Math.random()*(owner.board.length-1))];ally.attack++;notify(`${ally.name} rallied — +1 attack!`)}else if(d.echo){draw(owner,1);notify(`${d.name} echoes — draw 1 card!`)}else notify(`${d.name} joins the battle.`);if(id==='cinderstoat'&&opponent.board.length){damageTarget({kind:'unit',unit:opponent.board[Math.floor(Math.random()*opponent.board.length)]},1);notify('Cinder Stoat sparks for 1 damage!')}return true}
   if(id==='spark'||id==='comet'||id==='thunder'||id==='briar'){
     const damage=id==='spark'?2:id==='comet'?4:id==='thunder'?6:3;
     damageTarget(spellTarget,damage);notify(`${d.name} deals ${damage} damage.`)
   }
   else if(id==='frost'){damageTarget(spellTarget,1);if(spellTarget.kind==='unit'&&opponent.board.includes(spellTarget.unit)){spellTarget.unit.frozen=1;spellTarget.unit.ready=false}notify('Stillwinter chills the enemy!')}
   else if(id==='mend'||id==='blossom'){const amount=id==='mend'?3:5;if(spellTarget.kind==='hero'){spellTarget.side.hp=Math.min(spellTarget.side.maxHp,spellTarget.side.hp+amount)}else spellTarget.unit.hp=Math.min(spellTarget.unit.maxHp,spellTarget.unit.hp+amount);notify(`${d.name} restores ${amount} health.`)}
+  else if(id==='wildgrowth'){for(const u of owner.board){u.attack++;u.hp++;u.maxHp++}notify('Wild Growth strengthens every ally!')}
+  else if(id==='lifebloom'){if(spellTarget.kind==='hero')spellTarget.side.hp=Math.min(spellTarget.side.maxHp,spellTarget.side.hp+4);else spellTarget.unit.hp=Math.min(spellTarget.unit.maxHp,spellTarget.unit.hp+4);draw(owner,1);notify('Life Bloom restores 4 health and draws a card.')}
+  else if(id==='shardstorm'||id==='eclipse'){const damage=id==='shardstorm'?2:5;for(const u of opponent.board.slice())damageTarget({kind:'unit',unit:u},damage);notify(`${d.name} hits all enemies!`)}
   cleanup();return true}
 function damageTarget(t,n){if(t.kind==='hero'){t.side.hp=Math.max(0,t.side.hp-n);return}const u=t.unit;if(u.ward){u.ward=false;notify(`${u.name}'s Ward absorbs the hit!`);return}u.hp-=n;if(u.drain&&n>0){const owner=u.owner;owner.hp=Math.min(owner.maxHp,owner.hp+1)}}
 function cleanup(){state.player.board=state.player.board.filter(u=>u.hp>0);state.enemy.board=state.enemy.board.filter(u=>u.hp>0);if(state.player.hp<=0)finish(false);else if(state.enemy.hp<=0)finish(true);render()}
